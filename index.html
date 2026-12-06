@@ -602,7 +602,12 @@ function visitDetails(b){let t=game.time;if(visit==='church'){
  }else if(visit==='fire'){let q=fire;let xx=lx(q.x-1.1),zz=lz(q.z+.38);villager(b,xx,terrainHeight(q.x-1.1,q.z+.38),zz,1.8,'#b45243','#e6b55a',0,'stand',.96);if(t-visitActionAt<6){b.begin(xx,q.y,zz,1.8);for(let a of [-1,1]){let w=Math.sin(t*3+a)*.04;b.beam([a*.17,.86,0],[a*.13+w,.78,.43],.12,'#b45243');b.blob(a*.13+w,.78,.43,.075,.075,.075,'#685344',0,6);}b.end();}
  }else if(visit==='hill'&&visitRun>-900){let u=clamp((t-visitRun)/5.0,0,1),k=u*u,x=lerp(11.65,15.55,k),z=lerp(-11.2,-6.4,k);drawSled(b,lx(x),terrainHeight(x,z)+.05,lz(z),Math.atan2(3.9,4.8),'#b45243',t);}
 }
-function buildDynamic(view){const b=new Batch(),t=game.time;drawNet(b,-1);drawNet(b,1);
+let restingNets=null;
+function buildDynamic(view){const b=new Batch(),t=game.time;
+if(!restingNets&&!goalEffect){let nets=new Batch();drawNet(nets,-1);drawNet(nets,1);restingNets=nets.arrays();}
+let animateNets=!!goalEffect||!restingNets;
+if(animateNets){drawNet(b,-1);drawNet(b,1);}
+
 // Accumulation is a fine powder, not coins of opaque snow. Leave the playing lanes open.
 for(let i=0;i<snowCells.length;i++){let val=snowCells[i];if(val<.18)continue;let x=-PRX+(i%48+.5)*(2*PRX/48),z=-PRZ+(Math.floor(i/48)+.5)*(2*PRZ/24);if(!inRink(x,z,.05))continue;let edge=Math.max(Math.abs(x)/PRX,Math.abs(z)/PRZ),v=clamp(val,0,1),seed=(i*73%101)/101;if(edge<.76&&(v<.62||seed>.15))continue;let len=.055+v*.14*(edge>.82?1.5:1),dx=(seed-.5)*.23,dz=.04*Math.sin(i*3.5);let co=[.71+v*.055,.80+v*.045,.85+v*.04];flatLine(b,x+dx,z+dz,x+dx+len,z+dz+.035*Math.cos(i),ICE+.004,.026+v*.032,co,6);}
 
@@ -620,7 +625,7 @@ for(let s of sledders){let q=(t+s.offset)%19,u=q<5?q/5:1-(q-5)/14,u2=q<5?u*u:u,x
 for(let c of birchCrows){let f=(t+c.phase*8)%41;if(f>35){let u=(f-35)/6;drawCrow(b,c.x+Math.sin(u*TAU)*2.1,c.y+Math.sin(u*Math.PI)*1.5,c.z+Math.sin(u*TAU)*1.1,u*TAU,true)}else drawCrow(b,c.x,c.y,c.z,Math.sin(t*.4+c.phase)*.8)}
 // Flame geometry, ember pixels, and chimney smoke drifting east.
 let fy=fire.y;for(let j=0;j<9;j++){let a=j*2.4+t*.7,r=.31*(j/9),h=.36+.30*(.5+.5*Math.sin(t*9+j*3.7)),x=lx(fire.x)+Math.cos(a)*r,z=lz(fire.z)+Math.sin(a)*r;b.cone(x,fy+.20,z,.20,h,j%3===0?'#ffdd85':j%2?'#e99549':'#e86d36',5,.01,1,1)}for(let j=0;j<13;j++){let u=(t*(.75+j*.014)+j*.17)%1,x=lx(fire.x)+Math.sin(j*13+u*2)*(.12+u*.38),z=lz(fire.z)+Math.cos(j*2.4+u)*(.10+u*.28);b.box(x,fy+.44+u*1.55,z,.035,.05,.035,j%2?'#ffd488':'#e89652',0,1)}
-for(let p of smoke){if(p.c.warming&&game.phase==='halftime')continue;let a=p.age/p.max,fade=Math.min(1,p.age*7,(1-a)*5),s=(p.size+a*p.grow)*Math.sqrt(Math.max(.001,fade)),wind=.85+.22*Math.sin(game.time*.21+p.c.phase),x=p.c.x+p.ox+p.drift*p.age*(.25+.75*a)*wind,z=p.c.z+p.oz+p.side*p.age+.19*Math.sin(p.phase+p.age*.8)*a,y=p.c.y+p.age*p.rise;let shade=lerp(p.shade,.40,a);if(fade>.025)b.blob(x,y,z,s,s*.66,s*.78,[shade,shade+.07,shade+.10],5,7)}
+for(let p of (quality==='low'?[]:smoke)){if(p.c.warming&&game.phase==='halftime')continue;let a=p.age/p.max,fade=Math.min(1,p.age*7,(1-a)*5),s=(p.size+a*p.grow)*Math.sqrt(Math.max(.001,fade)),wind=.85+.22*Math.sin(game.time*.21+p.c.phase),x=p.c.x+p.ox+p.drift*p.age*(.25+.75*a)*wind,z=p.c.z+p.oz+p.side*p.age+.19*Math.sin(p.phase+p.age*.8)*a,y=p.c.y+p.age*p.rise;let shade=lerp(p.shade,.40,a);if(fade>.025)b.blob(x,y,z,s,s*.66,s*.78,[shade,shade+.07,shade+.10],5,7)}
 for(let p of spray)b.box(p.x,ICE+p.y,p.z,p.size,p.size*.66,p.size,C.snow4,0,4);for(let p of balls)b.blob(p.x,p.y,p.z,.10,.10,.10,C.snow4,4,6);for(let p of breaths)b.blob(p.x,ICE+p.y,p.z,p.size,p.size*.6,p.size,[.57,.70,.73],5,6);
 // Independent warm pinpoints on the irregular boughs; subtle warm shimmer, never in unison.
 for(let q of treeBulbs){let pulse=.91+.09*Math.sin(t*.57+q.phase),r=q.size;let c=color(q.color).map(a=>a*pulse);b.blob(q.x,q.y,q.z,r,r*1.06,r,c,1,7);b.box(q.x,q.y+r*.84,q.z,r*.45,r*.45,r*.45,'#fff1c9',0,1);}
@@ -631,10 +636,10 @@ for(let q of walkers){let y=terrainHeight(q.x,q.z),step=Math.sin(q.phase),moving
 
 // Falling snow is billboarded into the same low-resolution WebGL pass.
 if(visit)visitDetails(b);for(let i=0;i<visitDecor;i++){let a=i*2.399+.7,h=1.0+(i%6)*.54,r=1.83*(1-h/6.0),x=lx(christmas.x+Math.cos(a)*r),z=lz(christmas.z+Math.sin(a)*r);b.blob(x,christmas.y+h,z,.105,.115,.10,i%2?'#ddad55':'#c4594b',0,7);b.box(x,christmas.y+h+.11,z,.046,.04,.046,'#f2d6a1',0,1);}
-let num=snowfall===2?flakes.length:snowfall===1?115:0;for(let i=0;i<num;i++){let f=flakes[i];if((game.phase==='halftime'&&Math.abs(f.x-lx(warming.x))<(warming.w/2+.30)*SX&&Math.abs(f.z-lz(warming.z))<(warming.d/2+.30)*SZ)||(visit==='church'&&Math.abs(f.x-lx(churchAt.x))<2.8*SX&&Math.abs(f.z-lz(churchAt.z))<3.1*SZ))continue;let s=f.s*(snowfall===2?1.1:1),p=[f.x,f.y,f.z],r=mul(view.right,s),u=mul(view.up,s*1.1);b.quad(sub(sub(p,r),u),add(sub(p,u),r),add(add(p,r),u),add(sub(p,r),u),i%3?'#edf7fa':'#fff9e9',7)}
+let num=snowfall===2?(quality==='low'?180:flakes.length):snowfall===1?(quality==='low'?50:115):0;for(let i=0;i<num;i++){let f=flakes[i];if((game.phase==='halftime'&&Math.abs(f.x-lx(warming.x))<(warming.w/2+.30)*SX&&Math.abs(f.z-lz(warming.z))<(warming.d/2+.30)*SZ)||(visit==='church'&&Math.abs(f.x-lx(churchAt.x))<2.8*SX&&Math.abs(f.z-lz(churchAt.z))<3.1*SZ))continue;let s=f.s*(snowfall===2?1.1:1),p=[f.x,f.y,f.z],r=mul(view.right,s),u=mul(view.up,s*1.1);b.quad(sub(sub(p,r),u),add(sub(p,u),r),add(add(p,r),u),add(sub(p,r),u),i%3?'#edf7fa':'#fff9e9',7)}
 // A nearer layer of wind-driven flakes reinforces the sense of a storm even when zoomed in.
-if(snowfall===2&&game.phase!=='halftime'&&visit!=='church'){for(let i=0;i<125;i++){let f=flakes[230+i],u=((f.phase/TAU+t*(.065+(i%7)*.012)+i*.6180339)%1+1)%1,v=((i*.381966+t*(.11+(i%5)*.024))%1+1)%1;let p=add(view.target,add(mul(view.right,(u*2-1)*view.scale[0]),add(mul(view.up,(1-v*2)*view.scale[1]),mul(view.eye,13.0))));let size=.022+(i%6)*.009,r=mul(view.right,size*1.16),up=mul(view.up,size);b.quad(sub(sub(p,r),up),add(sub(p,up),r),add(add(p,r),up),add(sub(p,r),up),i%4?'#e5f1f5':'#fffbeb',7);}}
-let data=b.arrays();if(game.phase!=='halftime')data=mergeGeometry(data,WARM_SHELL);data=mergeGeometry(data,visit==='church'?CHAPEL_INSIDE:CHURCH_SHELL);return data;}
+if(quality!=='low'&&snowfall===2&&game.phase!=='halftime'&&visit!=='church'){for(let i=0;i<125;i++){let f=flakes[230+i],u=((f.phase/TAU+t*(.065+(i%7)*.012)+i*.6180339)%1+1)%1,v=((i*.381966+t*(.11+(i%5)*.024))%1+1)%1;let p=add(view.target,add(mul(view.right,(u*2-1)*view.scale[0]),add(mul(view.up,(1-v*2)*view.scale[1]),mul(view.eye,13.0))));let size=.022+(i%6)*.009,r=mul(view.right,size*1.16),up=mul(view.up,size);b.quad(sub(sub(p,r),up),add(sub(p,up),r),add(add(p,r),up),add(sub(p,r),up),i%4?'#e5f1f5':'#fffbeb',7);}}
+let data=b.arrays();if(!animateNets)data=mergeGeometry(data,restingNets);if(game.phase!=='halftime')data=mergeGeometry(data,WARM_SHELL);data=mergeGeometry(data,visit==='church'?CHAPEL_INSIDE:CHURCH_SHELL);return data;}
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared pixel shader and orthographic camera. No texture, model, or image files.
 const vertexBody=`attribute vec3 aColor; attribute float aKind;
